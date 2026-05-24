@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Echo Mind — AI Memory Persistence Engine</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0d0f;
+    --bg2: #111418;
+    --bg3: #1a1f24;
+    --accent: #0ea5e9;
+    --accent2: #38bdf8;
+    --accent3: #7dd3fc;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --border: #1e2a35;
+    --glow: rgba(14,165,233,0.3);
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; line-height: 1.6; overflow-x: hidden; }
+
+  nav { position: fixed; top: 0; width: 100%; background: rgba(10,13,15,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); z-index: 100; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { font-size: 1.4rem; font-weight: 800; background: linear-gradient(135deg, var(--accent2), var(--accent3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.5px; }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a { color: var(--text2); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--accent3); }
+  .nav-cta { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1.25rem; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; }
+  .nav-cta:hover { background: var(--accent2); box-shadow: 0 0 20px var(--glow); }
+
+  .hero { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6rem 2rem 4rem; position: relative; overflow: hidden; }
+  .hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 30%, rgba(14,165,233,0.12) 0%, transparent 70%); pointer-events: none; }
+  .hero-badge { display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(14,165,233,0.12); border: 1px solid rgba(14,165,233,0.4); border-radius: 999px; padding: 0.35rem 1rem; font-size: 0.8rem; color: var(--accent3); margin-bottom: 1.5rem; }
+  .hero-badge span { width: 6px; height: 6px; background: var(--accent3); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+  h1 { font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 900; line-height: 1.1; letter-spacing: -2px; margin-bottom: 1.5rem; }
+  h1 .grad { background: linear-gradient(135deg, #fff 0%, var(--accent2) 50%, var(--accent3) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero-sub { font-size: 1.2rem; color: var(--text2); max-width: 600px; margin-bottom: 2.5rem; }
+  .hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: none; padding: 0.85rem 2rem; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; text-decoration: none; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px var(--glow); }
+  .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); padding: 0.85rem 2rem; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s, color 0.2s; text-decoration: none; }
+  .btn-secondary:hover { border-color: var(--accent2); color: var(--accent3); }
+
+  .stats { display: flex; gap: 3rem; justify-content: center; flex-wrap: wrap; margin-top: 4rem; padding-top: 3rem; border-top: 1px solid var(--border); }
+  .stat { text-align: center; }
+  .stat-num { font-size: 2rem; font-weight: 800; color: var(--accent3); }
+  .stat-label { font-size: 0.85rem; color: var(--text2); }
+
+  section { padding: 5rem 2rem; max-width: 1200px; margin: 0 auto; }
+  .section-label { font-size: 0.8rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent2); margin-bottom: 0.75rem; }
+  .section-title { font-size: clamp(1.8rem, 3vw, 2.8rem); font-weight: 800; letter-spacing: -1px; margin-bottom: 1rem; }
+  .section-sub { color: var(--text2); max-width: 560px; margin-bottom: 3rem; }
+
+  .agents-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
+  .agent-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 1.75rem; position: relative; overflow: hidden; transition: border-color 0.3s, transform 0.3s; }
+  .agent-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--accent), var(--accent2)); opacity: 0; transition: opacity 0.3s; }
+  .agent-card:hover { border-color: var(--accent); transform: translateY(-4px); }
+  .agent-card:hover::before { opacity: 1; }
+  .agent-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 1rem; }
+  .agent-name { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.4rem; }
+  .agent-desc { font-size: 0.875rem; color: var(--text2); line-height: 1.5; }
+  .agent-tag { display: inline-block; margin-top: 0.75rem; font-size: 0.75rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(14,165,233,0.12); color: var(--accent3); border: 1px solid rgba(14,165,233,0.3); }
+
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+  .feature-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; }
+  .feature-icon { font-size: 2rem; margin-bottom: 1rem; }
+  .feature-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .feature-desc { font-size: 0.875rem; color: var(--text2); }
+
+  .mimo-banner { background: linear-gradient(135deg, rgba(14,165,233,0.15), rgba(56,189,248,0.08)); border: 1px solid rgba(14,165,233,0.4); border-radius: 20px; padding: 3rem; text-align: center; margin: 2rem 0; position: relative; overflow: hidden; }
+  .mimo-banner::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(14,165,233,0.08) 0%, transparent 70%); }
+  .mimo-title { font-size: 1.8rem; font-weight: 800; margin-bottom: 0.75rem; }
+  .mimo-sub { color: var(--text2); max-width: 500px; margin: 0 auto 1.5rem; }
+  .mimo-badge { display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(14,165,233,0.15); border: 1px solid var(--accent); border-radius: 999px; padding: 0.5rem 1.25rem; font-size: 0.9rem; font-weight: 700; color: var(--accent3); }
+
+  /* Memory wave animation */
+  .wave-container { position: absolute; bottom: 0; left: 0; right: 0; height: 120px; overflow: hidden; pointer-events: none; }
+  .wave { position: absolute; bottom: 0; left: -100%; width: 300%; height: 100%; background: radial-gradient(ellipse at center bottom, rgba(14,165,233,0.08) 0%, transparent 60%); animation: wave 8s ease-in-out infinite; }
+  .wave2 { animation-delay: -4s; opacity: 0.5; }
+  @keyframes wave { 0%,100%{transform:translateX(0)} 50%{transform:translateX(15%)} }
+
+  footer { border-top: 1px solid var(--border); padding: 3rem 2rem; text-align: center; color: var(--text2); font-size: 0.875rem; }
+  footer .footer-logo { font-size: 1.2rem; font-weight: 800; background: linear-gradient(135deg, var(--accent2), var(--accent3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5rem; }
+
+  .grid-bg { position: fixed; inset: 0; background-image: linear-gradient(rgba(14,165,233,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(14,165,233,0.03) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+  main { position: relative; z-index: 1; }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<nav>
+  <div class="logo">🧠 Echo Mind</div>
+  <ul class="nav-links">
+    <li><a href="#agents">Agents</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#mimo">MiMo V2.5</a></li>
+  </ul>
+  <button class="nav-cta">Get Started</button>
+</nav>
+
+<main>
+  <div class="hero">
+    <div class="wave-container"><div class="wave"></div><div class="wave wave2"></div></div>
+    <div class="hero-badge"><span></span> Powered by MiMo V2.5 · Now in Beta</div>
+    <h1><span class="grad">AI Memory</span><br>That Never Forgets</h1>
+    <p class="hero-sub">Echo Mind is a persistent AI memory engine — Encoder, Indexer, Retriever, and Synthesizer agents work together to give your AI total recall across every session.</p>
+    <div class="hero-btns">
+      <a href="#agents" class="btn-primary">Meet the Agents</a>
+      <a href="#features" class="btn-secondary">See Features</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-num">4</div><div class="stat-label">Memory Agents</div></div>
+      <div class="stat"><div class="stat-num">&lt;10ms</div><div class="stat-label">Retrieval Latency</div></div>
+      <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Memory Horizon</div></div>
+      <div class="stat"><div class="stat-num">MiMo V2.5</div><div class="stat-label">Core Model</div></div>
+    </div>
+  </div>
+
+  <section id="agents">
+    <div class="section-label">Memory Pipeline</div>
+    <h2 class="section-title">Four Agents. Total Recall.</h2>
+    <p class="section-sub">Echo Mind's agent pipeline transforms raw experience into structured, retrievable, and synthesized knowledge — persisted across every interaction.</p>
+    <div class="agents-grid">
+      <div class="agent-card">
+        <div class="agent-icon" style="background:rgba(14,165,233,0.15)">🔐</div>
+        <div class="agent-name">Encoder</div>
+        <div class="agent-desc">Converts raw inputs — text, events, interactions — into dense semantic embeddings optimized for long-term storage and high-fidelity recall.</div>
+        <span class="agent-tag">Embedding</span>
+      </div>
+      <div class="agent-card">
+        <div class="agent-icon" style="background:rgba(56,189,248,0.15)">🗂️</div>
+        <div class="agent-name">Indexer</div>
+        <div class="agent-desc">Organizes encoded memories into a multi-dimensional index — temporal, semantic, and relational — enabling lightning-fast lookup across billions of entries.</div>
+        <span class="agent-tag">Indexing</span>
+      </div>
+      <div class="agent-card">
+        <div class="agent-icon" style="background:rgba(125,211,252,0.15)">🔎</div>
+        <div class="agent-name">Retriever</div>
+        <div class="agent-desc">Executes intelligent memory queries using hybrid search — combining vector similarity, keyword matching, and contextual relevance scoring in real time.</div>
+        <span class="agent-tag">Retrieval</span>
+      </div>
+      <div class="agent-card">
+        <div class="agent-icon" style="background:rgba(14,165,233,0.15)">✨</div>
+        <div class="agent-name">Synthesizer</div>
+        <div class="agent-desc">Merges retrieved memories with current context to produce coherent, grounded responses — eliminating hallucinations and ensuring factual continuity.</div>
+        <span class="agent-tag">Synthesis</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="section-label">Platform Features</div>
+    <h2 class="section-title">Memory as Infrastructure</h2>
+    <p class="section-sub">Echo Mind plugs into any AI system as a persistent memory layer — no retraining required, no context window limits.</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">💾</div>
+        <div class="feature-title">Persistent Cross-Session Memory</div>
+        <div class="feature-desc">Memories survive session boundaries. Your AI remembers users, preferences, and history across days, months, and years.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Sub-10ms Retrieval</div>
+        <div class="feature-desc">The Retriever agent delivers relevant memories in under 10ms using optimized ANN indexes and intelligent caching strategies.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <div class="feature-title">Privacy-First Architecture</div>
+        <div class="feature-desc">Per-user memory isolation, end-to-end encryption, and GDPR-compliant deletion ensure memories stay private and secure.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🧩</div>
+        <div class="feature-title">Drop-In Integration</div>
+        <div class="feature-desc">Works with any LLM or AI framework. REST API, Python SDK, and LangChain/LlamaIndex plugins available out of the box.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📈</div>
+        <div class="feature-title">Memory Analytics</div>
+        <div class="feature-desc">Understand what your AI remembers — visualize memory graphs, access patterns, and knowledge gaps through the analytics dashboard.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔄</div>
+        <div class="feature-title">Continuous Learning</div>
+        <div class="feature-desc">Echo Mind updates its index in real time as new information arrives — no batch jobs, no downtime, no stale memories.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="mimo" style="padding-top:2rem">
+    <div class="mimo-banner">
+      <div class="section-label" style="margin-bottom:0.5rem">Core Intelligence</div>
+      <div class="mimo-title">Powered by MiMo V2.5</div>
+      <p class="mimo-sub">Echo Mind's Synthesizer agent runs on MiMo V2.5 — delivering coherent, context-aware memory synthesis that grounds every AI response in verified, persistent knowledge.</p>
+      <div class="mimo-badge">🧠 MiMo V2.5 · Memory-Augmented Reasoning</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-logo">🧠 Echo Mind</div>
+  <p>AI Memory Persistence Engine · Powered by MiMo V2.5</p>
+  <p style="margin-top:0.5rem;opacity:0.5">© 2026 Echo Mind. All rights reserved.</p>
+</footer>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.style.opacity = '1'; e.target.style.transform = 'translateY(0)'; } });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.agent-card, .feature-card').forEach(el => {
+    el.style.opacity = '0'; el.style.transform = 'translateY(20px)'; el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    observer.observe(el);
+  });
+</script>
+</body>
+</html>
